@@ -64,26 +64,30 @@ park check    # exits 0 when the store is consistent, 1 otherwise
 
 `park check` exits 1 when a category folder is missing or when the same note name exists in more than one category folder, which no other command allows (see [Note names are unique](#note-names-are-unique)).
 
-The default root is the OS user config directory (`~/.config/park` on Linux, `~/Library/Application Support/park` on macOS). Scope notes to a specific location by setting `PARK_ROOT`:
+The default root is the OS data directory (`~/.local/share/park` on Linux; `~/Library/Application Support/park` on macOS). Scope notes to a specific location by setting `PARK_ROOT`:
 
 ```bash
 export PARK_ROOT="$(pwd)/.park"
 ```
+
+The root decides *where notes live*; the config file is discovered independently, in the OS config directory (`~/.config/park/config` on Linux, `~/Library/Application Support/park/config` on macOS). Setting `PARK_ROOT` therefore moves the notes without moving the config. Point at a specific config with `PARK_CONFIG` or `--park-config`; a config colocated at `<root>/config` is still honored when no other config is found.
 
 ## Storage
 
 Notes are plain markdown files with frontmatter, one folder per category:
 
 ```bash
-~/.config/park/
-├── config              # TOML config
+~/.local/share/park/      # notes root (Linux; ~/Library/Application Support/park on macOS)
 ├── _inbox/             # default landing zone
 ├── _projects/          # bounded work with a defined end state
 ├── _areas/             # ongoing responsibilities
 └── _archive/           # inactive, retained for reference
+
+~/.config/park/         # config dir (Linux)
+└── config              # TOML config
 ```
 
-Layout shown for the Linux default root; on macOS the root is `~/Library/Application Support/park`.
+Notes live in the OS data directory; the config lives in the OS config directory. The two are independent, so `PARK_ROOT` moves the folders without moving the config.
 
 ### Frontmatter
 
@@ -254,8 +258,8 @@ When stdin is not a terminal, `park new` reads the entire input as the note body
 
 | option | env | default | purpose |
 |--------|-----|---------|---------|
-| `--park-root <path>` | `PARK_ROOT` | OS user config dir/park | root directory for parked notes |
-| `--park-config <path>` | `PARK_CONFIG` | `<root>/config` | path to the config file |
+| `--park-root <path>` | `PARK_ROOT` | OS data dir/park | root directory for parked notes |
+| `--park-config <path>` | `PARK_CONFIG` | OS config dir/park/config | path to the config file; independent of `--park-root`, and an explicitly set path that is missing is an error |
 
 ## TUI
 
@@ -333,32 +337,41 @@ park show inbox-note.md | grep -i "deadline"
 
 ## Configuration
 
-Config lives at `<park-root>/config` as TOML. Run `park config` to print the loaded config (the built-in default when no config file exists):
+Config discovery is independent of the notes root. Run `park config` to print the loaded config (the built-in default when no config file is found):
+
+- `PARK_CONFIG` / `--park-config` names a specific file. If the file is missing, park exits with an error instead of silently falling back to defaults.
+- Otherwise park looks in the OS config directory (`$XDG_CONFIG_HOME/park/config`, else `~/.config/park/config` on Linux, else `~/Library/Application Support/park/config` on macOS), then a config colocated at `<root>/config` (kept for back-compat), then the built-in defaults, printing a one-line notice to stderr so the fallback is visible.
 
 ```toml
 default_category = "inbox"
 
 [[category]]
   name = "inbox"
-  path = "~/.config/park/_inbox"
+  path = "_inbox"
   key = "i"
 
 [[category]]
   name = "projects"
-  path = "~/.config/park/_projects"
+  path = "_projects"
   key = "p"
 
 [[category]]
   name = "areas"
-  path = "~/.config/park/_areas"
+  path = "_areas"
   key = "a"
 
 [[category]]
   name = "archive"
-  path = "~/.config/park/_archive"
+  path = "_archive"
   key = "x"
   excluded = true
 ```
+
+Category paths may be relative, absolute, or anchored with `~`/`$HOME`. A relative path resolves against the notes root, so the built-in default is portable: `park config` prints root-relative paths, and one `PARK_ROOT` moves the whole store. An absolute or `~`-anchored path is used as given.
+
+If you previously set `PARK_ROOT` and relied on `<root>/config` being read, either set `PARK_CONFIG` to that file or leave it in place: the colocated config is still honored when no other config is found. To migrate, move the file to the OS config directory and switch its category paths to relative ones.
+
+If you used the old default with no `PARK_ROOT`, your notes are at `~/.config/park` and the new default root is `~/.local/share/park`; park prints a notice when it finds notes in the old location, and `PARK_ROOT=~/.config/park` keeps them where they are. To migrate, move the category folders to `~/.local/share/park`.
 
 Categories are fully configurable: name, storage path, and TUI hotkey. Add or remove categories to match your workflow. `default_category` is where `park new` lands notes when `-c` is omitted.
 

@@ -27,7 +27,7 @@ func createNote(t *testing.T, cfg *config.Config, filename, category, synopsis s
 
 func TestListExcludesArchiveByDefault(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -49,7 +49,7 @@ func TestListExcludesArchiveByDefault(t *testing.T) {
 
 func TestListIncludeExcluded(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -71,7 +71,7 @@ func TestListIncludeExcluded(t *testing.T) {
 
 func TestListExplicitCategoryOverridesExclusion(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -89,7 +89,7 @@ func TestListExplicitCategoryOverridesExclusion(t *testing.T) {
 
 func TestListUnknownCategory(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	_, err := List(cfg, ListOptions{Categories: []string{"nope"}})
 	if err == nil {
@@ -102,7 +102,7 @@ func TestListUnknownCategory(t *testing.T) {
 
 func TestListOmitsEmptyCategories(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -120,7 +120,7 @@ func TestListOmitsEmptyCategories(t *testing.T) {
 
 func TestFormatList(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -151,7 +151,7 @@ func TestFormatList(t *testing.T) {
 
 func TestFormatListSeparatesCategories(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -188,7 +188,7 @@ func TestFormatListEmpty(t *testing.T) {
 
 func TestWriteListJSON(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}

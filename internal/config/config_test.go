@@ -1,6 +1,9 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -159,15 +162,22 @@ func TestUnknownCategoryError(t *testing.T) {
 	}
 }
 
-func TestDefaultConfigUsesProvidedRoot(t *testing.T) {
-	cfg := DefaultConfig("/custom/root")
+func TestDefaultConfigUsesRelativePaths(t *testing.T) {
+	cfg := DefaultConfig()
+	if cfg.Categories[0].Path != "_inbox" {
+		t.Errorf("DefaultConfig path = %q, want %q", cfg.Categories[0].Path, "_inbox")
+	}
+}
+
+func TestDefaultConfigForResolvesAgainstRoot(t *testing.T) {
+	cfg := DefaultConfigFor("/custom/root")
 	if cfg.Categories[0].Path != "/custom/root/_inbox" {
-		t.Errorf("DefaultConfig path = %q, want %q", cfg.Categories[0].Path, "/custom/root/_inbox")
+		t.Errorf("DefaultConfigFor path = %q, want %q", cfg.Categories[0].Path, "/custom/root/_inbox")
 	}
 }
 
 func TestDefaultConfigExcludesArchive(t *testing.T) {
-	cfg := DefaultConfig("/tmp/park")
+	cfg := DefaultConfig()
 
 	archive, ok := cfg.CategoryByName("archive")
 	if !ok {
@@ -186,7 +196,7 @@ func TestDefaultConfigExcludesArchive(t *testing.T) {
 }
 
 func TestDumpIncludesExcluded(t *testing.T) {
-	cfg := DefaultConfig("/tmp/park")
+	cfg := DefaultConfig()
 	out, err := cfg.Dump()
 	if err != nil {
 		t.Fatalf("Dump() error = %v", err)
@@ -196,5 +206,253 @@ func TestDumpIncludesExcluded(t *testing.T) {
 	}
 	if strings.Contains(out, "excluded = false") {
 		t.Errorf("Dump() emitted excluded = false for a non-excluded category:\n%s", out)
+	}
+}
+
+// singleCategoryConfig is a minimal valid config whose one category uses a
+// root-relative path.
+const singleCategoryConfig = "default_category = \"inbox\"\n\n[[category]]\n  name = \"inbox\"\n  path = \"_inbox\"\n  key = \"i\"\n"
+
+// writeConfigFile writes TOML content to path, creating parent directories.
+func writeConfigFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("create config dir: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatalf("write config %q: %v", path, err)
+	}
+}
+
+func TestLoadConfigResolvesRelativePathsAgainstRoot(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(t.TempDir(), "config")
+	writeConfigFile(t, path, singleCategoryConfig)
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, path, true)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if notice != "" {
+		t.Errorf("notice = %q, want empty", notice)
+	}
+	if got, want := cfg.Categories[0].Path, filepath.Join(root, "_inbox"); got != want {
+		t.Errorf("category path = %q, want %q", got, want)
+	}
+}
+
+func TestLoadConfigKeepsAbsolutePath(t *testing.T) {
+	root := t.TempDir()
+	abs := filepath.Join(t.TempDir(), "elsewhere")
+	path := filepath.Join(t.TempDir(), "config")
+	writeConfigFile(t, path, "default_category = \"inbox\"\n\n[[category]]\n  name = \"inbox\"\n  path = \""+abs+"\"\n  key = \"i\"\n")
+
+	var cfg Config
+	if _, err := cfg.LoadConfig(root, path, true); err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if got := cfg.Categories[0].Path; got != abs {
+		t.Errorf("category path = %q, want %q", got, abs)
+	}
+}
+
+func TestLoadConfigMissingExplicitConfigErrors(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(t.TempDir(), "config")
+
+	var cfg Config
+	_, err := cfg.LoadConfig(root, path, true)
+	if err == nil {
+		t.Fatal("expected error for missing explicit config")
+	}
+	if !strings.Contains(err.Error(), path) {
+		t.Errorf("error = %q, want it to name %q", err, path)
+	}
+}
+
+func TestLoadConfigDefaultsWhenNotExplicit(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(t.TempDir(), "config")
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, path, false)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if notice == "" {
+		t.Error("notice is empty, want a defaults notice")
+	}
+	if got, want := cfg.Categories[0].Path, filepath.Join(root, "_inbox"); got != want {
+		t.Errorf("default category path = %q, want %q", got, want)
+	}
+}
+
+func TestLoadConfigFallsBackToColocatedConfig(t *testing.T) {
+	root := t.TempDir()
+	writeConfigFile(t, filepath.Join(root, "config"), singleCategoryConfig)
+	primary := filepath.Join(t.TempDir(), "config")
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, primary, false)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if notice != "" {
+		t.Errorf("notice = %q, want empty for a colocated config", notice)
+	}
+	if got, want := cfg.Categories[0].Path, filepath.Join(root, "_inbox"); got != want {
+		t.Errorf("category path = %q, want %q", got, want)
+	}
+}
+
+func TestDumpRendersRootRelativePaths(t *testing.T) {
+	root := t.TempDir()
+	cfg := DefaultConfigFor(root)
+
+	out, err := cfg.Dump()
+	if err != nil {
+		t.Fatalf("Dump() error = %v", err)
+	}
+	if !strings.Contains(out, `path = "_inbox"`) {
+		t.Errorf("Dump() did not render a root-relative path:\n%s", out)
+	}
+	if strings.Contains(out, root) {
+		t.Errorf("Dump() leaked the absolute root %q:\n%s", root, out)
+	}
+}
+
+func TestDefaultRootPathHonorsXDGDataHome(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	t.Setenv("XDG_DATA_HOME", data)
+
+	if got, want := DefaultRootPath(), filepath.Join(data, "park"); got != want {
+		t.Errorf("DefaultRootPath() = %q, want %q", got, want)
+	}
+}
+
+func TestDefaultConfigDirIgnoresXDGDataHome(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	cfgHome := filepath.Join(t.TempDir(), "cfg")
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_CONFIG_HOME", cfgHome)
+
+	if got, want := DefaultConfigDir(), filepath.Join(cfgHome, "park"); got != want {
+		t.Errorf("DefaultConfigDir() = %q, want %q", got, want)
+	}
+}
+
+func TestDefaultConfigPathStaysUnderConfigDir(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	cfgHome := filepath.Join(t.TempDir(), "cfg")
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_CONFIG_HOME", cfgHome)
+
+	want := filepath.Join(cfgHome, "park", "config")
+	if got := DefaultConfigPath(); got != want {
+		t.Errorf("DefaultConfigPath() = %q, want %q", got, want)
+	}
+	if strings.HasPrefix(DefaultConfigPath(), data) {
+		t.Errorf("DefaultConfigPath() = %q, moved with XDG_DATA_HOME", DefaultConfigPath())
+	}
+}
+
+func TestDefaultRootPathPlatformDefault(t *testing.T) {
+	t.Setenv("XDG_DATA_HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+
+	got := DefaultRootPath()
+	switch runtime.GOOS {
+	case "darwin":
+		if got != DefaultConfigDir() {
+			t.Errorf("DefaultRootPath() = %q, want %q on darwin", got, DefaultConfigDir())
+		}
+	default:
+		if !strings.HasSuffix(got, filepath.Join(".local", "share", "park")) {
+			t.Errorf("DefaultRootPath() = %q, want a ~/.local/share/park suffix", got)
+		}
+	}
+}
+
+func TestDefaultRootPathAndConfigDirAreIndependent(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "cfg"))
+
+	if DefaultConfigPath() == filepath.Join(DefaultRootPath(), "config") {
+		t.Error("config path is derived from the notes root; the two must be independent")
+	}
+}
+
+func TestLoadConfigNoticesLegacyNotes(t *testing.T) {
+	// Config dir looks like an old default install; the notes root is empty.
+	cfgHome := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfgHome)
+	legacyRoot := filepath.Join(cfgHome, "park")
+	writeConfigFile(t, filepath.Join(legacyRoot, "_inbox", "old.md"), "note")
+
+	root := filepath.Join(t.TempDir(), "data", "park")
+	configPath := filepath.Join(cfgHome, "park", "config")
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, configPath, false)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	for _, want := range []string{root, legacyRoot} {
+		if !strings.Contains(notice, want) {
+			t.Errorf("notice = %q, want it to mention %q", notice, want)
+		}
+	}
+}
+
+func TestLoadConfigNoLegacyNoticeWhenRootHasContent(t *testing.T) {
+	cfgHome := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfgHome)
+	writeConfigFile(t, filepath.Join(cfgHome, "park", "_inbox", "old.md"), "note")
+
+	root := t.TempDir()
+	writeConfigFile(t, filepath.Join(root, "_inbox", "new.md"), "note")
+	configPath := filepath.Join(root, "config")
+	writeConfigFile(t, configPath, singleCategoryConfig)
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, configPath, false)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if strings.Contains(notice, "set PARK_ROOT") {
+		t.Errorf("notice = %q, want no legacy-notes claim when the root has content", notice)
+	}
+}
+
+func TestLoadConfigNoLegacyNoticeWhenRootExplicit(t *testing.T) {
+	cfgHome := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", cfgHome)
+	writeConfigFile(t, filepath.Join(cfgHome, "park", "_inbox", "old.md"), "note")
+
+	root := filepath.Join(t.TempDir(), "data", "park")
+	configPath := filepath.Join(cfgHome, "park", "config")
+
+	var cfg Config
+	notice, err := cfg.LoadConfig(root, configPath, false)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if !strings.Contains(notice, "set PARK_ROOT") {
+		t.Fatalf("notice = %q, want the legacy-notes hint", notice)
+	}
+
+	// An explicit root must silence it: the user already chose a location.
+	// Use a real config file so the explicit path resolves; the explicit flag
+	// alone is what suppresses the hint.
+	root2 := filepath.Join(t.TempDir(), "data2", "park")
+	writeConfigFile(t, configPath, singleCategoryConfig)
+	notice2, err := cfg.LoadConfig(root2, configPath, true)
+	if err != nil {
+		t.Fatalf("LoadConfig() error = %v", err)
+	}
+	if notice2 != "" {
+		t.Errorf("notice = %q, want empty for an explicit root", notice2)
 	}
 }
