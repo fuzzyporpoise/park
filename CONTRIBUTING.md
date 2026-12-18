@@ -28,12 +28,12 @@ make check    # fmt, vet, lint, test
 | Package | Does | Imports |
 |---------|------|---------|
 | `schema` | public frontmatter contract; canonical categories, version, and write template | stdlib only |
-| `internal/config` | configuration schema, loading, validation | `internal/fs`, `schema` |
+| `internal/config` | configuration schema, loading (discovery and root-relative resolution), validation | `internal/fs`, `schema` |
 | `internal/note` | note content, frontmatter parsing/writing, creation, ingestion (`Note`, `Parse`, `Write`, `Add`, `Create`) | `internal/config`, `internal/fs`, `schema` |
 | `internal/store` | on-disk item management, scanning, reclassification, list formatting | `internal/config`, `internal/note`, `schema` |
 | `internal/render` | glamour-based rendering | `internal/note` |
 | `internal/theme` | color constants | stdlib only |
-| `internal/fs` | filesystem helpers (ExpandPath) | stdlib only |
+| `internal/fs` | filesystem helpers (path expansion, root-relative resolution) | stdlib only |
 | `internal/model` | Bubble Tea TUI screens | `internal/config`, `internal/note`, `internal/store`, `internal/theme` |
 | `cmd/park` | CLI tree + wiring | everything |
 
@@ -46,6 +46,10 @@ These rules keep the package boundaries above meaningful as the codebase grows.
 - `internal/fs` is the only package that expands `~` and `$HOME`. Ingestion
   paths (`Draft.FromFile`) are normalized exactly once, in `note.IngestFile`,
   so parsing, form preview, and source-file removal all see the same path.
+  `internal/fs.ExpandPathInRoot` is the one helper that anchors a relative
+  category path to the park root; `config.LoadConfig` resolves every category
+  path through it, so a config may use root-relative paths without any other
+  package reinterpreting them.
 - `internal/note` owns all frontmatter parsing and writing. Code outside this
   package should not parse `---` blocks by hand.
 - `internal/store` owns category-folder operations, resolving filenames to
@@ -141,4 +145,6 @@ share the same palette.
 - `internal/config` has no dependency on `main.go`; importing the focused
   packages into another CLI is just wiring commands to the exported functions.
 - `Config` is loaded once in the CLI `Before` hook and passed as `*config.Config`
-  to all command helpers.
+  to all command helpers. The hook supplies whether `--park-config`/`PARK_CONFIG`
+  was set explicitly, which is what makes a missing explicit config an error
+  rather than a silent fall back to defaults.

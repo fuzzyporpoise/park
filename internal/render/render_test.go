@@ -20,7 +20,7 @@ func stripANSI(s string) string {
 
 func TestShowFileRendersNote(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if err := os.MkdirAll(cfg.Categories[0].Path, 0o755); err != nil {
 		t.Fatalf("create category folder: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestShowFileMissing(t *testing.T) {
 
 func TestShowFilePlain(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if err := os.MkdirAll(cfg.Categories[0].Path, 0o755); err != nil {
 		t.Fatalf("create category folder: %v", err)
 	}
