@@ -84,15 +84,21 @@ func newCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "park-config",
 				Destination: &parkConfig,
-				Value:       config.DefaultConfigPathFor(defaultRoot),
+				Value:       config.DefaultConfigPath(),
 				Sources:     cli.EnvVars("PARK_CONFIG"),
-				Usage:       "path to the config file",
+				Usage:       "path to the config file (default: OS config dir, independent of --park-root)",
 			},
 		},
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 			cfg = &config.Config{}
-			if err := cfg.LoadConfig(parkRoot, parkConfig); err != nil {
+			notice, err := cfg.LoadConfig(parkRoot, parkConfig, cmd.IsSet("park-config"))
+			if err != nil {
 				return ctx, styledExit(err, 1)
+			}
+			if notice != "" {
+				if _, err := fmt.Fprintln(cmd.Root().ErrWriter, notice); err != nil {
+					return ctx, styledExit(err, 1)
+				}
 			}
 			return ctx, nil
 		},

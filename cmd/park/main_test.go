@@ -10,17 +10,22 @@ import (
 	"testing"
 
 	"github.com/urfave/cli/v3"
+	"go.fuzzyporpoise.dev/park/internal/config"
 	"go.fuzzyporpoise.dev/park/schema"
 )
 
 // runPark builds a fresh command rooted in a temp directory and runs it with
-// the supplied args, capturing stdout and stderr. It overrides the
-// ExitErrHandler so exit-code errors are returned instead of calling os.Exit.
+// the supplied args, capturing stdout and stderr. It writes the built-in
+// default config to <root>/config and points PARK_CONFIG at it, so the config
+// is explicit and rooted at the temp directory. It overrides the ExitErrHandler
+// so exit-code errors are returned instead of calling os.Exit.
 func runPark(t *testing.T, root string, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 
+	configPath := filepath.Join(root, "config")
 	t.Setenv("PARK_ROOT", root)
-	t.Setenv("PARK_CONFIG", filepath.Join(root, "config"))
+	t.Setenv("PARK_CONFIG", configPath)
+	writeDefaultConfig(t, configPath)
 
 	cmd := newCommand()
 	var out, errOut strings.Builder
@@ -31,6 +36,23 @@ func runPark(t *testing.T, root string, args ...string) (stdout, stderr string, 
 	full := append([]string{"park"}, args...)
 	err = cmd.Run(context.Background(), full)
 	return out.String(), errOut.String(), err
+}
+
+// writeDefaultConfig writes the built-in default config to path, creating
+// parent directories. Its category paths are root-relative, so loading it
+// anchors them under whatever root the command resolves.
+func writeDefaultConfig(t *testing.T, path string) {
+	t.Helper()
+	data, err := config.DefaultConfig().Dump()
+	if err != nil {
+		t.Fatalf("dump default config: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("create config dir: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+		t.Fatalf("write config %q: %v", path, err)
+	}
 }
 
 func exitCode(t *testing.T, err error) int {
@@ -525,5 +547,56 @@ func TestShowMissingBareStemNamesArgument(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "not found in any category folder") {
 		t.Errorf("error = %q, want it to name the search scope", err)
+	}
+}
+
+func TestConfigMissingExplicitErrors(t *testing.T) {
+	root := t.TempDir()
+	missing := filepath.Join(t.TempDir(), "nope", "config")
+	t.Setenv("PARK_ROOT", root)
+	t.Setenv("PARK_CONFIG", missing)
+
+	cmd := newCommand()
+	var out, errOut strings.Builder
+	cmd.Writer = &out
+	cmd.ErrWriter = &errOut
+	cmd.ExitErrHandler = func(context.Context, *cli.Command, error) {}
+
+	err := cmd.Run(context.Background(), []string{"park", "config"})
+	if err == nil {
+		t.Fatal("expected error for a missing explicit config")
+	}
+	if got := exitCode(t, err); got != 1 {
+		t.Errorf("exit code = %d, want 1", got)
+	}
+	if !strings.Contains(err.Error(), missing) {
+		t.Errorf("error = %q, want it to name %q", err.Error(), missing)
+	}
+}
+
+func TestConfigUsesDefaultsWithNotice(t *testing.T) {
+	root := t.TempDir()
+	// Isolate config discovery from the host: point the OS config dir at an
+	// empty temp dir and make sure PARK_CONFIG is absent so the built-in
+	// defaults are used.
+	t.Setenv("PARK_ROOT", root)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("PARK_CONFIG", "")
+	os.Unsetenv("PARK_CONFIG")
+
+	cmd := newCommand()
+	var out, errOut strings.Builder
+	cmd.Writer = &out
+	cmd.ErrWriter = &errOut
+	cmd.ExitErrHandler = func(context.Context, *cli.Command, error) {}
+
+	if err := cmd.Run(context.Background(), []string{"park", "config"}); err != nil {
+		t.Fatalf("config command error = %v", err)
+	}
+	if !strings.Contains(errOut.String(), "using built-in defaults") {
+		t.Errorf("stderr = %q, want a defaults notice", errOut.String())
+	}
+	if !strings.Contains(out.String(), "inbox") {
+		t.Errorf("stdout = %q, want default categories", out.String())
 	}
 }

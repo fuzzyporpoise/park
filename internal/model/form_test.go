@@ -20,7 +20,7 @@ func fieldIndex(m NoteFormModel, f formField) int {
 }
 
 func TestNewNoteFormModel(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	seed := note.Draft{
 		Filename: "filename",
 		Body:     "body",
@@ -49,7 +49,7 @@ func TestNewNoteFormModel(t *testing.T) {
 }
 
 func TestNewNoteFormModelUnknownCategory(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	_, err := NewNoteFormModel(cfg, note.Draft{Metadata: note.Metadata{Category: "nope"}})
 	if err == nil {
 		t.Fatal("expected error for unknown category")
@@ -58,7 +58,7 @@ func TestNewNoteFormModelUnknownCategory(t *testing.T) {
 
 func TestNoteFormModelSubmission(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := store.Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -100,7 +100,7 @@ func TestNoteFormModelSubmission(t *testing.T) {
 
 func TestNoteFormModelRequiresSource(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := store.Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -138,7 +138,7 @@ func TestNoteFormModelRequiresSource(t *testing.T) {
 }
 
 func TestNoteFormModelView(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	m, err := NewNoteFormModel(cfg, note.Draft{Metadata: note.Metadata{Category: "inbox"}})
 	if err != nil {
 		t.Fatalf("NewNoteFormModel() error = %v", err)
@@ -148,7 +148,7 @@ func TestNoteFormModelView(t *testing.T) {
 }
 
 func TestNoteFormModelCategoryNavigation(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	m, err := NewNoteFormModel(cfg, note.Draft{Metadata: note.Metadata{Category: "inbox"}})
 	if err != nil {
 		t.Fatalf("NewNoteFormModel() error = %v", err)
@@ -166,7 +166,7 @@ func TestNoteFormModelCategoryNavigation(t *testing.T) {
 }
 
 func TestNoteFormModelCancelKeys(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	m, err := NewNoteFormModel(cfg, note.Draft{Metadata: note.Metadata{Category: "inbox"}})
 	if err != nil {
 		t.Fatalf("NewNoteFormModel() error = %v", err)
@@ -191,7 +191,7 @@ func TestNoteFormModelCancelKeys(t *testing.T) {
 }
 
 func TestNoteFormModelCategoryKeyBindings(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 
 	tests := []struct {
 		name string
@@ -223,7 +223,7 @@ func TestNoteFormModelCategoryKeyBindings(t *testing.T) {
 }
 
 func TestNoteFormModelBodyCursorStartsAtTop(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	body := strings.Repeat("line\n", 20)
 	m, err := NewNoteFormModel(cfg, note.Draft{Body: body, Metadata: note.Metadata{Category: "inbox"}})
 	if err != nil {
@@ -240,7 +240,7 @@ func TestNoteFormModelBodyCursorStartsAtTop(t *testing.T) {
 
 func TestNoteFormModelFilePreview(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	path := tmp + "/draft.md"
 	if err := note.Write(path, note.Note{Body: "# Draft\n\ncontent\n", Metadata: note.Metadata{Category: "inbox"}}); err != nil {
 		t.Fatalf("Write() error = %v", err)

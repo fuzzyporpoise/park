@@ -16,7 +16,7 @@ import (
 
 func newTestAssistModel(t *testing.T, items ...store.Item) AssistModel {
 	t.Helper()
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	if _, _, err := store.Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -46,7 +46,7 @@ func makeLoadResult(category string, items ...store.Item) loadResult {
 }
 
 func TestNewAssistModelDefaultCategory(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	m, err := NewAssistModel(cfg)
 	if err != nil {
 		t.Fatalf("NewAssistModel() error = %v", err)
@@ -79,7 +79,7 @@ func TestAssistModelLoadResult(t *testing.T) {
 }
 
 func TestAssistModelStaleLoadResultIgnored(t *testing.T) {
-	cfg := config.DefaultConfig(t.TempDir())
+	cfg := config.DefaultConfigFor(t.TempDir())
 	if _, _, err := store.Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -155,7 +155,7 @@ func TestAssistModelReclassifySameCategory(t *testing.T) {
 
 func TestAssistModelReclassifySuccess(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := store.Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}

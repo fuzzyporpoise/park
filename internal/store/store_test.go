@@ -14,7 +14,7 @@ import (
 
 func TestInitCreatesFolders(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
@@ -29,7 +29,7 @@ func TestInitCreatesFolders(t *testing.T) {
 
 func TestInitIdempotent(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	createdFirst, _, err := Init(cfg)
 	if err != nil {
@@ -53,7 +53,7 @@ func TestInitIdempotent(t *testing.T) {
 
 func TestCheckAllExist(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -69,7 +69,7 @@ func TestCheckAllExist(t *testing.T) {
 
 func TestCheckMissing(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	// Only create one folder
 	_ = os.MkdirAll(cfg.Categories[0].Path, 0o755)
@@ -85,7 +85,7 @@ func TestCheckMissing(t *testing.T) {
 
 func TestCheckPathIsFile(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	// Create a file where a category folder is expected.
 	if err := os.WriteFile(cfg.Categories[0].Path, []byte("not a dir"), 0o644); err != nil {
@@ -100,7 +100,7 @@ func TestCheckPathIsFile(t *testing.T) {
 
 func TestNewCreatesNote(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -131,7 +131,7 @@ func TestNewCreatesNote(t *testing.T) {
 
 func TestReclassifyMovesFile(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -167,7 +167,7 @@ func TestReclassifyMovesFile(t *testing.T) {
 
 func TestReclassifySameCategory(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -190,7 +190,7 @@ func TestReclassifySameCategory(t *testing.T) {
 
 func TestReclassifyUnknownCategory(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	err := Reclassify(cfg, "note.md", "nope")
 	if err == nil {
@@ -200,7 +200,7 @@ func TestReclassifyUnknownCategory(t *testing.T) {
 
 func TestReclassifyMissingFile(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -213,7 +213,7 @@ func TestReclassifyMissingFile(t *testing.T) {
 
 func TestReclassifyDestinationExists(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -240,7 +240,7 @@ func TestReclassifyDestinationExists(t *testing.T) {
 
 func TestReclassifyByLiteralPath(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -266,7 +266,7 @@ func TestReclassifyByLiteralPath(t *testing.T) {
 
 func TestReclassifyByRelativePath(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -291,7 +291,7 @@ func TestReclassifyByRelativePath(t *testing.T) {
 
 func TestReclassifyRelativePathSameCategory(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -319,7 +319,7 @@ func TestReclassifyRelativePathSameCategory(t *testing.T) {
 
 func TestScan(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -342,7 +342,7 @@ func TestScan(t *testing.T) {
 
 func TestScanUnknownCategory(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 
 	_, err := Scan(cfg, "nope")
 	if err == nil {
@@ -352,7 +352,7 @@ func TestScanUnknownCategory(t *testing.T) {
 
 func TestResolvePath(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -390,7 +390,7 @@ func TestResolvePath(t *testing.T) {
 
 func TestResolvePathBareStem(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -416,7 +416,7 @@ func TestResolvePathBareStem(t *testing.T) {
 
 func TestResolvePathExactNameBeatsStem(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -443,7 +443,7 @@ func TestResolvePathExactNameBeatsStem(t *testing.T) {
 
 func TestResolvePathAmbiguousStem(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -468,7 +468,7 @@ func TestResolvePathAmbiguousStem(t *testing.T) {
 
 func TestResolvePathDoesNotDoubleJoin(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -503,7 +503,7 @@ func writeRaw(t *testing.T, dir, name, category string) string {
 
 func TestLocate(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}
@@ -543,7 +543,7 @@ func TestLocate(t *testing.T) {
 
 func TestDuplicates(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if _, _, err := Init(cfg); err != nil {
 		t.Fatalf("Init() error = %v", err)
 	}

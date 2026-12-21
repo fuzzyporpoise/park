@@ -110,7 +110,7 @@ func TestToday(t *testing.T) {
 
 func TestCreate(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if err := os.MkdirAll(cfg.Categories[0].Path, 0o755); err != nil {
 		t.Fatalf("create category folder: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("missing folder returns error", func(t *testing.T) {
-		cfgNoFolder := config.DefaultConfig(t.TempDir())
+		cfgNoFolder := config.DefaultConfigFor(t.TempDir())
 		_, err := Create(cfgNoFolder, Draft{
 			Filename: "Note",
 			Metadata: Metadata{Synopsis: "synopsis", Source: "test", Category: "inbox"},
@@ -201,7 +201,7 @@ func TestCreate(t *testing.T) {
 
 func TestCreateFromFile(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	if err := os.MkdirAll(cfg.Categories[1].Path, 0o755); err != nil {
 		t.Fatalf("create category folder: %v", err)
 	}
@@ -338,7 +338,7 @@ func TestDraftH1(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	tmp := t.TempDir()
-	cfg := config.DefaultConfig(tmp)
+	cfg := config.DefaultConfigFor(tmp)
 	for i := range cfg.Categories {
 		if err := os.MkdirAll(cfg.Categories[i].Path, 0o755); err != nil {
 			t.Fatalf("create category folder: %v", err)
